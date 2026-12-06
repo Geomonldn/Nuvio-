@@ -1,0 +1,10 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public YouTube client constants and a test certificate from upstream"
+paths = [
+  '''mediaservicecore/youtubeapi/''',
+  '''app/src/main/java/com/nuvio/tv/data/trailer/InAppYouTubeExtractor\.kt''',
+  '''app/src/test/resources/subtitle-redirect-test\.p12''',
+]
