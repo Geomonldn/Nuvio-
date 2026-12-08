@@ -363,4 +363,6 @@
 <string name="launcher_settings_on">On</string>
 <string name="launcher_settings_off">Off</string>
 <string name="launcher_settings_starting">Starting</string>
+    <string name="home_drawer_android_settings">Android settings</string>
+    <string name="home_drawer_title">Settings</string>
 </resources>
