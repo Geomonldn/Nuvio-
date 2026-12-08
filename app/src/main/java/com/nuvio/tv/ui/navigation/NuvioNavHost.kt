@@ -594,8 +594,12 @@ private fun PlaybackNavHost(
                 },
                 onNavigateToSettings = { navController.navigate(Screen.Settings.route) { launchSingleTop = true } },
                 onOpenSportsEvent = { id ->
-                    com.nuvio.tv.livetv.sports.SportsLaunch.openEvent(id)
-                    navController.navigate(Screen.Sports.route) { launchSingleTop = true }
+                    com.nuvio.tv.livetv.sports.SportsLaunch.openEvent(id, com.nuvio.tv.livetv.sports.SportsLaunch.Origin(Screen.Home.route, "Home"))
+                    navController.navigate(Screen.Sports.route) {
+                        popUpTo(navController.graph.startDestinationId) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
                 },
                 // Launcher: the gear panel's Library button, opened like the side menu opens it.
                 onOpenLibrary = {
