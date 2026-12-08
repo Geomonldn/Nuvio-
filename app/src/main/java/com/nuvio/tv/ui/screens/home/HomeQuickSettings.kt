@@ -15,6 +15,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -27,6 +31,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SettingsEthernet
 import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.runtime.Composable
@@ -68,6 +73,7 @@ internal fun HomeQuickSettingsPanel(
     firstFocus: FocusRequester,
     onOpenApps: () -> Unit,
     onOpenNuvioSettings: () -> Unit,
+    onOpenLibrary: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -106,7 +112,15 @@ internal fun HomeQuickSettingsPanel(
     Column(modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(dateText, style = MaterialTheme.typography.titleMedium, color = NuvioTheme.colors.TextSecondary)
+                // Launcher: the weather to the right of the date (the same reading as under Home's clock).
+                // A thin divider and the weather in the clock's white keep it a separate item from the date.
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text(dateText, style = MaterialTheme.typography.titleMedium, color = NuvioTheme.colors.TextSecondary)
+                    if (HomeWeather.now.collectAsState().value != null) {
+                        Box(Modifier.width(1.dp).height(16.dp).background(NuvioTheme.colors.TextSecondary.copy(alpha = 0.35f)))
+                    }
+                    HomeWeatherInline()
+                }
                 Text(timeText, style = MaterialTheme.typography.headlineMedium, color = NuvioTheme.colors.TextPrimary)
             }
             QuickSettingsAllButton(onClick = { openSystem(Settings.ACTION_SETTINGS) })
@@ -117,6 +131,9 @@ internal fun HomeQuickSettingsPanel(
             QuickTile(Icons.Default.Apps, stringResource(R.string.apps_title), null, onOpenApps),
             QuickTile(Icons.Default.Home, stringResource(R.string.home_drawer_nuvio_settings), null) {
                 onDismiss(); onOpenNuvioSettings()
+            },
+            QuickTile(Icons.Default.VideoLibrary, stringResource(R.string.quick_settings_library), null) {
+                onDismiss(); onOpenLibrary()
             },
             QuickTile(Icons.Default.Wallpaper, stringResource(R.string.quick_settings_screensaver), null) { openSystem(Settings.ACTION_DREAM_SETTINGS) },
             QuickTile(Icons.Default.SettingsEthernet, stringResource(R.string.quick_settings_network), null) { openSystem(Settings.ACTION_WIFI_SETTINGS) },

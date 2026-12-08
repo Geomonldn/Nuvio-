@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.home
 
+import kotlinx.coroutines.launch
 import com.nuvio.tv.ui.theme.NuvioTheme
 
 import androidx.activity.compose.BackHandler
@@ -336,6 +337,42 @@ fun GridHomeContent(
                 return@LaunchedEffect
             }
         }
+    }
+
+    // Focus on the first item of the grid, scrolled to the top.
+    val focusTopOfGrid: suspend () -> Unit = {
+        gridState.scrollToItem(0, 0)
+        val requester = when {
+            hasHero -> heroFocusRequester
+            hasContinueWatching -> {
+                cwListState.scrollToItem(0, 0)
+                cwRowFocusRequester
+            }
+            hasStandaloneFocusableGridItem -> firstGridItemFocusRequester
+            else -> null
+        }
+        if (requester != null) {
+            for (attempt in 0 until 8) {
+                withFrameNanos { }
+                if (runCatching { requester.requestFocus(); true }.getOrDefault(false)) break
+            }
+        }
+    }
+    // "Go to Apps Row" button action: bring the Apps row to the top; the row itself takes the focus.
+    val appsJumpNonce by AppsRowJump.nonce.collectAsState()
+    LaunchedEffect(appsJumpNonce, gridItems) {
+        if (gridItems.none { it is GridItem.InstalledAppsRow }) return@LaunchedEffect
+        if (AppsRowJump.takeScroll()) gridState.scrollToKeyedItem("installed_apps_row")
+    }
+    // Home: land on the first item, so Down goes to the second row and focus shows at once.
+    LaunchedEffect(scrollToTopTrigger) {
+        if (scrollToTopTrigger > 0) focusTopOfGrid()
+    }
+    // Second Back (the first one went to the start of the row): to the top of the grid.
+    val gridCanScrollUp by remember { derivedStateOf { gridState.canScrollBackward } }
+    val backScope = androidx.compose.runtime.rememberCoroutineScope()
+    BackHandler(enabled = contentHasFocus.value && gridCanScrollUp) {
+        backScope.launch { focusTopOfGrid() }
     }
 
     // Throttle D-pad key repeats to prevent HWUI overload when a key is held down.

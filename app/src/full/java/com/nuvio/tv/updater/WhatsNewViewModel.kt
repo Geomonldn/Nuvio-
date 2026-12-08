@@ -32,6 +32,7 @@ class WhatsNewViewModel @Inject constructor(
     }
 
     private suspend fun load() {
+        if (true) return // fork: no release notes from GitHub
         val owner = BuildConfig.GITHUB_OWNER
         val repo = BuildConfig.GITHUB_REPO
         if (owner.isBlank() || repo.isBlank()) return

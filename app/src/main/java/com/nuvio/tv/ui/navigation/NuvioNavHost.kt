@@ -186,6 +186,7 @@ private fun NavGraphBuilder.rootComposable(
     composable(route) { backStackEntry ->
         val inset = if (withInset) LocalRootContentInset.current else 0.dp
         Box(modifier = Modifier.padding(start = inset)) {
+            if (withInset) com.nuvio.tv.launcher.LauncherSectionBack(route) // Fork: Back opens the side menu
             SectionScaleHost(sectionKeyForRoute(route)) {
                 content(backStackEntry)
             }
@@ -231,9 +232,11 @@ private fun PlaybackNavHost(
     // full-screen video. Both checks are cheap and idempotent.
     val musicRouteEntry by navController.currentBackStackEntryAsState()
     val musicRoute = musicRouteEntry?.destination?.route
+    com.nuvio.tv.launcher.LauncherNavEffects(navController) // Launcher: Now playing and OneTube background audio.
     androidx.compose.runtime.LaunchedEffect(musicRoute) {
         if (musicRoute == Screen.Player.route) {
-            com.nuvio.tv.music.MusicPlayer.pauseForVideo()
+            // Launcher: OneTube audio carried on keeps sounding until the video plays (OneTubeBackgroundPlayerHooks).
+            if (!com.nuvio.tv.youtube.OneTubeBackground.isCarrying) com.nuvio.tv.music.MusicPlayer.pauseForVideo()
         }
     }
     val liveTvFullscreenForMusic by com.nuvio.tv.livetv.ui.LiveTvFullscreen.active.collectAsState()
@@ -593,6 +596,14 @@ private fun PlaybackNavHost(
                 onOpenSportsEvent = { id ->
                     com.nuvio.tv.livetv.sports.SportsLaunch.openEvent(id)
                     navController.navigate(Screen.Sports.route) { launchSingleTop = true }
+                },
+                // Launcher: the gear panel's Library button, opened like the side menu opens it.
+                onOpenLibrary = {
+                    navController.navigate(Screen.Library.route) {
+                        popUpTo(navController.graph.startDestinationId) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
                 },
                 onNavigateToDetail = { itemId, itemType, addonBaseUrl ->
                     val heroBackdrop = HeroBackdropState.consumeAndClear()
@@ -1406,6 +1417,8 @@ private fun PlaybackNavHost(
                     ytPlayerVm.stopChat()
                 }
             }
+            // Launcher: OneTube keeps playing as audio when you leave a video (Settings → OneTube).
+            com.nuvio.tv.youtube.OneTubeBackgroundPlayerHooks(backStackEntry.arguments, upNextVideoId, upNextPlayerVm) { ytState.info }
 
             PlayerScreen(
                 previewKeyHook = hook@{ e ->

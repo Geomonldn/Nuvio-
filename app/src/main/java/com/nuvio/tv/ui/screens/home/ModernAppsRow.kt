@@ -92,6 +92,7 @@ internal fun rememberModernAppsRow(row: HeroCarouselRow): ModernAppsRowState {
             iconChooser = appsViewModel.iconChooser(app),
             onSetHidden = { appsViewModel.setHidden(app, it) },
             onSetHiddenOnPage = { appsViewModel.setHiddenOnPage(app, it) },
+            onSetPinned = { appsViewModel.setPinned(app, it) },
             onDismiss = { contextMenuApp.value = null }
         )
     }
@@ -176,8 +177,8 @@ internal fun LazyItemScope.ModernAppsRowTile(
             modifier = Modifier
                 .focusRequester(requester)
                 .onFocusChanged { if (it.isFocused) onFocused() }
-                .reportAppsRowFocus(payload.app, appsVm::image),
-            width = rememberHomeTile()?.width ?: 160.dp,
+                .reportAppsRowFocus(payload.app) { appsVm.image(it) },
+            width = (rememberHomeTile()?.width ?: 160.dp) * com.nuvio.tv.core.apps.rememberAppsRowSize().scale,
             showLabel = false,
             // The same corner as the poster cards in this row (the setting), so the tiles match.
             cornerRadius = posterCardCornerRadius,

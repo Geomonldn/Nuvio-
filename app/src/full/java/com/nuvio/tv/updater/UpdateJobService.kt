@@ -98,6 +98,7 @@ class UpdateJobService : JobService() {
     }
 
     private suspend fun checkAndDownload(entryPoint: UpdateJobEntryPoint, playbackPolicy: UpdatePlaybackPolicy) {
+        if (true) return // fork: update checks disabled
         playbackPolicy.checkpoint()
         val preferences = entryPoint.updatePreferences()
         val autoInstallEnabled = preferences.autoInstallEnabled.first()
@@ -131,6 +132,7 @@ class UpdateJobService : JobService() {
     }
 
     private suspend fun installDownloaded(entryPoint: UpdateJobEntryPoint, playbackPolicy: UpdatePlaybackPolicy) {
+        if (true) return // fork: update checks disabled
         val preferences = entryPoint.updatePreferences()
         if (!canInstallSilently(applicationContext) || !preferences.autoInstallEnabled.first()) return
         val (tag, apkFile) = entryPoint.updateDownloadStore().pendingInstall() ?: return

@@ -3,6 +3,8 @@ package com.nuvio.tv.ui.screens.home
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -22,9 +24,20 @@ fun BoxScope.LauncherHomeOverlays(
     showHomeLoader: Boolean,
     onNavigateToSettings: () -> Unit,
     onOpenMusic: () -> Unit = {},
+    onOpenLibrary: () -> Unit = {},
 ) {
     var showSettingsDrawer by rememberSaveable { mutableStateOf(false) }
     var showNotificationsDrawer by rememberSaveable { mutableStateOf(false) }
+    var settingsDrawerInApps by remember { mutableStateOf(false) }
+    // A remote button mapped to "Open Apps": the panel opens on its apps list.
+    val gearAppsRequested by com.nuvio.tv.core.launcher.GearPanelRequest.pending.collectAsState()
+    LaunchedEffect(gearAppsRequested) {
+        if (!gearAppsRequested) return@LaunchedEffect
+        com.nuvio.tv.core.launcher.GearPanelRequest.consume()
+        showNotificationsDrawer = false
+        settingsDrawerInApps = true
+        showSettingsDrawer = true
+    }
 
     var handledPanelCloseTrigger by rememberSaveable { mutableStateOf(scrollToTopTrigger) }
     LaunchedEffect(scrollToTopTrigger) {
@@ -38,15 +51,17 @@ fun BoxScope.LauncherHomeOverlays(
     if (!showHomeLoader) {
         HomeTopBarHeader(
             onNotificationsClick = { showNotificationsDrawer = true },
-            onSettingsClick = { showSettingsDrawer = true },
+            onSettingsClick = { settingsDrawerInApps = false; showSettingsDrawer = true },
             modifier = Modifier.align(Alignment.TopEnd)
         )
     }
     if (!showHomeLoader) HomeMusicPill(onOpenMusic)
     if (showSettingsDrawer) {
         HomeSettingsDrawer(
-            onDismiss = { showSettingsDrawer = false },
-            onOpenNuvioSettings = onNavigateToSettings
+            onDismiss = { showSettingsDrawer = false; settingsDrawerInApps = false },
+            startInApps = settingsDrawerInApps,
+            onOpenNuvioSettings = onNavigateToSettings,
+            onOpenLibrary = onOpenLibrary
         )
     }
     if (showNotificationsDrawer) {

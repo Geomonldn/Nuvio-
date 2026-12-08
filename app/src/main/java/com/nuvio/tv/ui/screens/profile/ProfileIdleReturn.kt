@@ -5,6 +5,8 @@ import android.media.AudioManager
 import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
@@ -14,7 +16,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 
 /**
- * Launcher: after [IDLE_LIMIT_MS] with no remote or touch input, the app returns to the profile picker.
+ * Launcher: after the idle limit (15 minutes unless the user changed it in Settings -> Profile; see [ProfileIdleStore])
+ * with no remote or touch input, the app returns to the profile picker.
  * Fork file; MainActivity calls [touch] on every input and shows [ProfileIdleReturn] next to its
  * existing "switch profile" action.
  *
@@ -23,7 +26,6 @@ import kotlinx.coroutines.delay
  * on screen, so coming back from another app or an external player starts a fresh 15 minutes.
  */
 object ProfileIdle {
-    const val IDLE_LIMIT_MS = 15 * 60 * 1000L
     private const val CHECK_EVERY_MS = 20_000L
 
     @Volatile
@@ -38,11 +40,43 @@ object ProfileIdle {
     internal fun checkEveryMs() = CHECK_EVERY_MS
 }
 
-/** [enabled] is true when there is a picker to go back to (several profiles, or a PIN). */
+/** The saved idle limit, in minutes. 0 means never. */
+object ProfileIdleStore {
+    private const val PREFS = "launcher_profile_idle"
+    private const val KEY = "minutes"
+    const val DEFAULT_MINUTES = 15
+    val OPTIONS_MINUTES = listOf(5, 10, 15, 30, 60, 120, 0)
+
+    private val _minutes = kotlinx.coroutines.flow.MutableStateFlow(-1)
+    val minutes: kotlinx.coroutines.flow.StateFlow<Int> = _minutes
+
+    fun get(context: Context): Int {
+        if (_minutes.value < 0) {
+            _minutes.value = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY, DEFAULT_MINUTES)
+        }
+        return _minutes.value
+    }
+
+    fun set(context: Context, minutes: Int) {
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY, minutes).apply()
+        _minutes.value = minutes
+    }
+}
+
+/**
+ * [enabled] is true when there is a picker to go back to (several profiles, or a PIN). Never with "Remember last
+ * profile" on: that setting means the user doesn't want the picker, and the screensaver plays no sound, so its
+ * posters used to count as idle and drop them on the picker.
+ */
 @Composable
 fun ProfileIdleReturn(enabled: Boolean, onIdle: () -> Unit) {
-    if (!enabled) return
     val context = LocalContext.current
+    val rememberLastProfile by remember {
+        dagger.hilt.android.EntryPointAccessors.fromApplication(
+            context.applicationContext, com.nuvio.tv.livetv.startup.LiveTvStartupEntryPoint::class.java
+        ).profileManager().rememberLastProfileEnabled
+    }.collectAsState()
+    if (!enabled || rememberLastProfile) return
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val onIdleNow by rememberUpdatedState(onIdle)
     LaunchedEffect(lifecycle) {
@@ -53,9 +87,12 @@ fun ProfileIdleReturn(enabled: Boolean, onIdle: () -> Unit) {
                 val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                 if (audio?.isMusicActive == true) {
                     ProfileIdle.touch()
-                } else if (ProfileIdle.idleFor() >= ProfileIdle.IDLE_LIMIT_MS) {
-                    ProfileIdle.touch()
-                    onIdleNow()
+                } else {
+                    val limitMinutes = ProfileIdleStore.get(context)
+                    if (limitMinutes > 0 && ProfileIdle.idleFor() >= limitMinutes * 60_000L) {
+                        ProfileIdle.touch()
+                        onIdleNow()
+                    }
                 }
             }
         }

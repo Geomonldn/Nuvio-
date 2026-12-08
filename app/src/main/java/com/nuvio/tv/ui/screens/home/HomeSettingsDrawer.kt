@@ -99,11 +99,14 @@ fun HomeSettingsDrawer(
     onDismiss: () -> Unit,
     onOpenNuvioSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenLibrary: () -> Unit = {},
+    /** Open straight on the apps list (a remote button mapped to "Open Apps"). */
+    startInApps: Boolean = false,
     appsViewModel: InstalledAppsViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val apps by appsViewModel.apps.collectAsStateWithLifecycle()
-    var mode by remember { mutableStateOf(DrawerMode.MENU) }
+    var mode by remember(startInApps) { mutableStateOf(if (startInApps) DrawerMode.APPS else DrawerMode.MENU) }
     var actionsFor by remember { mutableStateOf<InstalledApp?>(null) }
     val move = rememberAppMoveState()
     val first = remember { FocusRequester() }
@@ -236,6 +239,7 @@ fun HomeSettingsDrawer(
                                         modifier = if (app == apps.first()) Modifier.focusRequester(first) else Modifier,
                                         moving = move.carrying == app.packageName,
                                         width = 160.dp,
+                                        menu = true,
                                         showHiddenBadges = true
                                     )
                                 }
@@ -260,6 +264,7 @@ fun HomeSettingsDrawer(
                 iconChooser = appsViewModel.iconChooser(app),
                 onSetHidden = { appsViewModel.setHidden(app, it) },
                 onSetHiddenOnPage = { appsViewModel.setHiddenOnPage(app, it) },
+                onSetPinned = { appsViewModel.setPinned(app, it) },
                 onDismiss = { actionsFor = null },
                 onHome = onDismiss
             )
